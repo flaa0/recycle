@@ -1,5 +1,5 @@
-// [필수] Google Apps Script 웹 앱 배포 후 발급된 URL을 여기에 붙여넣으세요!
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJWseUJ3ZZ-wkGQdkEpSx8gV_14FqDazDxKtz9prfQ07Q3paNo-KEj0QlWwF5Zobf9Xg/exec";
+// [필수] Google Apps Script 웹 앱 배포 후 발급된 /exec URL을 여기에 붙여넣으세요!
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwBBvYpsLxSs34WKk53-cx7GNhRaX2uiod__YTUQl8SFVs3pk_7HVDVBBlcGqUgVDz4/exec";
 
 let cameraStream = null;
 let isAnalyzing = false;
@@ -33,13 +33,11 @@ const tipsList = document.getElementById("tips-list");
 
 const captureCanvas = document.getElementById("capture-canvas");
 
-// 상태 바 변경 도우미
 function setStatus(message, type) {
   statusBar.textContent = message;
   statusBar.className = "status-bar " + type;
 }
 
-// HTML 특수문자 이스케이프
 function escapeHtml(text) {
   return String(text || "")
     .replace(/&/g, "&amp;")
@@ -111,10 +109,14 @@ function stopCamera() {
   stopCamBtn.classList.add("hidden");
 }
 
-// 3. 이미지 리사이즈 & JPEG 압축 (전송 속도 향상 및 용량 초과 방지)
+// 3. 이미지 리사이즈 & JPEG 압축
 function compressSourceToBase64(sourceEl, maxSize = 800, quality = 0.8) {
   const srcWidth = sourceEl.videoWidth || sourceEl.naturalWidth;
   const srcHeight = sourceEl.videoHeight || sourceEl.naturalHeight;
+
+  if (!srcWidth || !srcHeight) {
+    return null;
+  }
 
   let width = srcWidth;
   let height = srcHeight;
@@ -142,19 +144,22 @@ function compressSourceToBase64(sourceEl, maxSize = 800, quality = 0.8) {
 async function captureAndAnalyze() {
   if (!cameraStream || isAnalyzing) return;
 
-  const { base64, mimeType, dataUrl } = compressSourceToBase64(videoEl);
+  const compressed = compressSourceToBase64(videoEl);
+  if (!compressed) {
+    setStatus("카메라 화면을 불러오는 중입니다. 1초 뒤 다시 눌러주세요.", "error");
+    return;
+  }
 
-  // 촬영된 정지 화면 표시
-  capturedImg.src = dataUrl;
+  capturedImg.src = compressed.dataUrl;
   videoEl.classList.add("hidden");
   capturedImg.classList.remove("hidden");
   captureBtn.classList.add("hidden");
   retakeBtn.classList.remove("hidden");
 
-  await sendToAI(base64, mimeType);
+  await sendToAI(compressed.base64, compressed.mimeType);
 }
 
-// 5. 다시 찍기 (라이브 화면 복귀)
+// 5. 다시 찍기
 function retakePhoto() {
   if (!cameraStream) {
     startCamera();
@@ -171,7 +176,8 @@ function retakePhoto() {
 async function sendToAI(imageBase64, mimeType) {
   if (isAnalyzing) return;
 
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("여기에_앱스스크립트")) {
+  const targetUrl = (APPS_SCRIPT_URL || "").trim();
+  if (!targetUrl || targetUrl.includes("여기에_앱스스크립트")) {
     setStatus("script.js 맨 위의 APPS_SCRIPT_URL에 배포 주소를 먼저 넣어주세요.", "error");
     return;
   }
@@ -182,9 +188,9 @@ async function sendToAI(imageBase64, mimeType) {
   setStatus("AI가 쓰레기 재질과 상태를 분석하는 중입니다... (2~4초 소요)", "loading");
 
   try {
-    // CORS 오류 방지를 위해 text/plain 헤더로 전송
-    const response = await fetch(APPS_SCRIPT_URL, {
+    const response = await fetch(targetUrl, {
       method: "POST",
+      redirect: "follow",
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
       },
@@ -194,7 +200,14 @@ async function sendToAI(imageBase64, mimeType) {
       })
     });
 
-    const data = await response.json();
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      console.error("서버 원본 응답:", rawText);
+      throw new Error("서버가 올바른 JSON을 반환하지 않았습니다. Apps Script 배포 권한('모든 사용자')과 /exec 주소를 확인해 주세요.");
+    }
 
     if (!data.ok || !data.result) {
       throw new Error(data.error || "AI 응답 형식이 올바르지 않습니다.");
@@ -239,25 +252,31 @@ function renderResult(res) {
   }
 }
 
-// 8. 사진 업로드 이벤트
+// 8. 사진 업로드 이벤트 (onload를 src 지정보다 먼저 연결)
 imageInput.addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (!file || isAnalyzing) return;
 
   const reader = new FileReader();
   reader.onload = (e) => {
+    previewImage.onload = async () => {
+      const compressed = compressSourceToBase64(previewImage);
+      if (!compressed) {
+        setStatus("이미지를 읽지 못했습니다. 다른 사진으로 시도해 주세요.", "error");
+        return;
+      }
+      await sendToAI(compressed.base64, compressed.mimeType);
+    };
+    previewImage.onerror = () => {
+      setStatus("지원하지 않는 이미지 형식입니다.", "error");
+    };
+
     previewImage.src = e.target.result;
     previewImage.classList.remove("hidden");
     uploadPlaceholder.classList.add("hidden");
-
-    previewImage.onload = async () => {
-      const { base64, mimeType } = compressSourceToBase64(previewImage);
-      await sendToAI(base64, mimeType);
-    };
   };
   reader.readAsDataURL(file);
 
-  // 같은 파일을 다시 골라도 이벤트가 동작하도록 초기화
   event.target.value = "";
 });
 
