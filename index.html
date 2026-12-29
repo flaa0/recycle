@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>헷갈리는 분리수거 AI 판별기</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <span class="tag">AI 분리배출 도우미</span>
+      <h1>헷갈리는 쓰레기 판별기</h1>
+      <p>카메라로 비추거나 사진을 올리면 올바른 배출 방법을 알려줍니다.</p>
+    </header>
+
+    <!-- 모델 상태 표시 -->
+    <div id="model-status" class="status-bar loading">
+      AI 모델을 불러오는 중입니다...
+    </div>
+
+    <!-- 모드 전환 탭 -->
+    <div class="tabs">
+      <button id="tab-camera" class="tab-btn active" type="button">실시간 카메라</button>
+      <button id="tab-upload" class="tab-btn" type="button">사진 업로드</button>
+    </div>
+
+    <!-- 1) 실시간 카메라 영역 -->
+    <section id="camera-section" class="viewer-card">
+      <div id="webcam-wrapper" class="media-box">
+        <div id="webcam-placeholder" class="placeholder">
+          아래 버튼을 눌러 카메라를 켜세요
+        </div>
+      </div>
+      <div class="controls">
+        <button id="start-cam-btn" class="primary-btn" type="button" disabled>카메라 시작</button>
+        <button id="stop-cam-btn" class="secondary-btn hidden" type="button">카메라 끄기</button>
+      </div>
+    </section>
+
+    <!-- 2) 사진 업로드 영역 -->
+    <section id="upload-section" class="viewer-card hidden">
+      <div class="media-box">
+        <img id="preview-image" class="hidden" alt="업로드된 쓰레기 사진" />
+        <div id="upload-placeholder" class="placeholder">
+          판별할 쓰레기 사진을 선택해 주세요
+        </div>
+      </div>
+      <div class="controls">
+        <label for="image-input" class="primary-btn file-label">사진 선택하기</label>
+        <input id="image-input" type="file" accept="image/*" class="hidden" />
+      </div>
+    </section>
+
+    <!-- 판별 결과 안내 카드 -->
+    <section id="result-card" class="result-card neutral">
+      <div class="result-header">
+        <span id="result-badge" class="badge neutral">대기 중</span>
+        <span id="result-confidence" class="confidence">-</span>
+      </div>
+      <h2 id="result-title">쓰레기를 인식해 주세요</h2>
+      <p id="result-method" class="result-method">
+        카메라를 켜거나 사진을 올리면 배출 방법과 이유가 표시됩니다.
+      </p>
+      <div id="result-reason-box" class="reason-box hidden">
+        <strong>왜 이렇게 버리나요?</strong>
+        <p id="result-reason"></p>
+      </div>
+    </section>
+
+    <!-- 클래스별 실시간 확률 막대 -->
+    <section class="prob-card">
+      <h3>AI 예측 확률</h3>
+      <div id="label-container" class="prob-list">
+        <p class="empty-text">인식이 시작되면 품목별 확률이 표시됩니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- TensorFlow.js & Teachable Machine 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
