@@ -195,7 +195,7 @@ function stopCamera() {
 }
 
 // 4. 이미지 리사이즈 & JPEG 압축
-function compressSourceToBase64(sourceEl, maxSize = 800, quality = 0.8) {
+function compressSourceToBase64(sourceEl, maxSize = 512, quality = 0.65) {
   const srcWidth = sourceEl.videoWidth || sourceEl.naturalWidth;
   const srcHeight = sourceEl.videoHeight || sourceEl.naturalHeight;
 
@@ -313,7 +313,9 @@ async function sendToAI(imageData) {
     }
 
     renderResult(data.result);
-    setStatus("분석이 완료되었습니다!", "ready");
+    const sec = data.elapsedMs ? ` (${(data.elapsedMs / 1000).toFixed(1)}초)` : "";
+    setStatus("분석이 완료되었습니다!" + sec, "ready");
+
     resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     console.error("API 오류:", err);
