@@ -1,5 +1,5 @@
 // [필수] Google Apps Script 웹 앱 배포 후 발급된 /exec URL을 여기에 붙여넣으세요!
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZM5GzSx-19N_U4KBmJ_j_tNtLkKbTGFz9M1AZg1U-8pLUe-mmqezNYWi3ufxHPnW_Jw/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkraLxR58e3bJU9pHJSP-PIY43L_Dcl3RIEaFTQSeZHKRgK_lBhBsWJc0vLU_Xerg/exec";
 
 let cameraStream = null;
 let isAnalyzing = false;
